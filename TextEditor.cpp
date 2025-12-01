@@ -707,8 +707,11 @@ void TextEditor::HandleKeyboardInputs()
 			ImGui::SetMouseCursor(ImGuiMouseCursor_TextInput);
 		//ImGui::CaptureKeyboardFromApp(true);
 
-		io.WantCaptureKeyboard = true;
-		io.WantTextInput = true;
+		if (mHandleKeyboardInputs)
+		{
+			io.WantCaptureKeyboard = true;
+			io.WantTextInput = true;
+		}
 
 		if (!IsReadOnly() && ctrl && !shift && !alt && ImGui::IsKeyPressed(ImGuiKey_Z))
 			Undo();
@@ -842,7 +845,8 @@ void TextEditor::HandleMouseInputs()
 			// Mouse left button dragging (=> update selection)
 			else if (ImGui::IsMouseDragging(0) && ImGui::IsMouseDown(0))
 			{
-				io.WantCaptureMouse = true;
+				if (mHandleMouseInputs)
+					io.WantCaptureMouse = true;
 				mState.mCursorPosition = mInteractiveEnd = ScreenPosToCoordinates(ImGui::GetMousePos());
 				SetSelection(mInteractiveStart, mInteractiveEnd, mSelectionMode);
 			}
@@ -1126,7 +1130,13 @@ void TextEditor::Render(const char* aTitle, const ImVec2& aSize, bool aBorder)
 	ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::ColorConvertU32ToFloat4(mPalette[(int)PaletteIndex::Background]));
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
 	if (!mIgnoreImGuiChild)
-		ImGui::BeginChild(aTitle, aSize, aBorder, ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_AlwaysHorizontalScrollbar | ImGuiWindowFlags_NoMove);
+	{
+		ImGuiWindowFlags flags = ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_AlwaysHorizontalScrollbar | ImGuiWindowFlags_NoMove;
+		// If read-only and inputs disabled, make child window non-interactive
+		if (mReadOnly && !mHandleKeyboardInputs && !mHandleMouseInputs)
+			flags |= ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs;
+		ImGui::BeginChild(aTitle, aSize, aBorder, flags);
+	}
 
 	if (mHandleKeyboardInputs)
 	{
