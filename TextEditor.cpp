@@ -1111,7 +1111,13 @@ void TextEditor::Render()
 	}
 
 
-	ImGui::Dummy(ImVec2((longest + 2), mLines.size() * mCharAdvance.y));
+	// Add dummy space to define scrollable area and advance cursor
+	// When child window is ignored, we don't need the full content size dummy
+	// as the parent window controls the size
+	if (!mIgnoreImGuiChild)
+	{
+		ImGui::Dummy(ImVec2((longest + 2), mLines.size() * mCharAdvance.y));
+	}
 
 	if (mScrollToCursor)
 	{
